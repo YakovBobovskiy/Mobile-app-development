@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">#171618</item>
+        <item name="android:colorAccent">#EAB774</item>
+        <item name="android:statusBarColor">#171618</item>
+        <item name="android:navigationBarColor">#171618</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+    <item type="id" name="screen_container" />
+    <item type="id" name="movie_search" />
+    <item type="id" name="movie_review" />
+</resources>

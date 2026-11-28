@@ -1,0 +1,15 @@
+{
+  "name": "Дневник тренировок - макеты",
+  "id": "1570261179362385217",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": [
+    "figma"
+  ],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": [
+      "none"
+    ]
+  }
+}

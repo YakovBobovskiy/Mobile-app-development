@@ -1,0 +1,114 @@
+:root {
+    color-scheme: light;
+    --paper: #fff;
+    --panel: #fff;
+    --ink: #171717;
+    --muted: #505050;
+    --accent: #171717;
+    --hover: #eee;
+    --line: #dedede;
+    --serif: Georgia, 'Times New Roman', serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+    min-height: 100vh;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--paper);
+    color: var(--ink);
+    font: 1rem/1.55 Arial, sans-serif;
+    text-align: center;
+}
+
+h1, h2, h3, p, figure, dl, dd { margin: 0; }
+h1, h2, h3 { font-family: var(--serif); line-height: 1.08; }
+h2 { font-size: clamp(2rem, 5vw, 3.75rem); font-weight: 400; }
+img { display: block; width: 100%; height: auto; }
+button, input, textarea { font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid #171717; outline-offset: 3px; }
+
+.shell { width: min(100% - 2rem, 64rem); margin-inline: auto; }
+.site-header { border-bottom: 1px solid var(--line); }
+.header-inner { padding-block: 1rem 0.75rem; }
+.header-inner h1 { font-size: 1.55rem; letter-spacing: -0.025em; }
+.tabs { display: flex; gap: 0.15rem; margin-top: 0.65rem; }
+
+.tabs button {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.25rem 0.15rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--accent);
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.tabs button:hover { background: var(--hover); }
+.tabs button[aria-selected="true"], .action { background: var(--accent); color: var(--panel); }
+.content { flex: 1; padding-block: 1.25rem 2rem; }
+.hero-copy { padding: 0.75rem 0 1.5rem; }
+.location { margin-bottom: 0.8rem; color: var(--muted); font-size: 0.875rem; }
+.hero-description { max-width: 52ch; margin: 1rem auto 1.375rem; color: var(--muted); }
+.hero-photo { aspect-ratio: 3 / 2; object-fit: cover; object-position: right center; border-radius: 0.5rem; }
+
+.action {
+    min-height: 44px;
+    padding: 0.55rem 1.15rem;
+    border: 0;
+    border-radius: 0.5rem;
+    font-weight: 700;
+}
+
+.action:hover { background: #333; }
+.intro { margin-block: 0.7rem 1.375rem; color: var(--muted); }
+
+.fact-list { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.fact-list li, .gallery-grid figure, .feedback { border: 1px solid var(--line); border-radius: 0.85rem; background: var(--panel); }
+.fact-list li { padding: 1rem; }
+.fact-list strong { display: block; margin-bottom: 0.2rem; }
+.fact-list span { display: block; }
+.gallery-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.gallery-grid figure { overflow: hidden; }
+.gallery-grid img { aspect-ratio: 3 / 2; object-fit: cover; }
+.gallery-grid figcaption { padding: 0.75rem 1rem; font-weight: 700; }
+
+.feedback { display: grid; gap: 0.55rem; padding: 1rem; }
+.feedback label { font-weight: 700; }
+.feedback input, .feedback textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid #aaa;
+    border-radius: 0.5rem;
+    background: #fff;
+    color: var(--ink);
+    text-align: center;
+}
+.feedback input { margin-bottom: 0.5rem; }
+.feedback textarea { resize: vertical; }
+.feedback button { justify-self: center; margin-top: 0.35rem; }
+.site-footer { padding-block: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.875rem; }
+.footer-inner { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem 1rem; }
+
+@media (min-width: 768px) {
+    body { font-size: 1.0625rem; }
+    .shell { width: min(100% - 4rem, 64rem); }
+    .header-inner { padding-block: 1.25rem 1rem; }
+    .tabs { justify-content: center; gap: 0.4rem; margin-top: 0.75rem; }
+    .tabs button { flex: 0 0 auto; padding-inline: 0.9rem; font-size: 0.9375rem; }
+    .content { padding-block: 2.5rem 3rem; }
+    .hero-photo { aspect-ratio: 5 / 2; object-position: center; }
+    .fact-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fact-list li, .feedback { padding: 1.25rem; }
+    .feedback { max-width: 37rem; margin-inline: auto; }
+    .gallery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
