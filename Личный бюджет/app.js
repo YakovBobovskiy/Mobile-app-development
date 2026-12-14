@@ -23,10 +23,15 @@ const examples = [
 ].map(([name, category, type, amount, date], index) => ({id: 'demo-' + index, name, category, type, amount, date}));
 const money = new Intl.NumberFormat('ru-RU', {style: 'currency', currency: 'RUB'});
 const monthFormat = new Intl.DateTimeFormat('ru-RU', {month: 'long', year: 'numeric'});
+const monthNames = new Intl.DateTimeFormat('ru-RU', {month: 'long'});
 const shortDate = new Intl.DateTimeFormat('ru-RU', {day: 'numeric', month: 'short'});
 const fmt = value => money.format(value / 100);
 const showDate = value => shortDate.format(new Date(value + 'T12:00:00'));
 const showMonth = value => monthFormat.format(new Date(value + '-01T12:00:00'));
+const monthOptions = Array.from({length: 12}, (_, index) =>
+  [String(index + 1).padStart(2, '0'), monthNames.format(new Date(2020, index, 1))]);
+const minMonth = '1900-01';
+const maxMonth = '9999-12';
 const key = 'personal-budget.cabinet.v2';
 const legacyKey = 'personal-budget-design-preview.v1';
 const content = document.querySelector('#content');
@@ -45,8 +50,7 @@ const serverMode = location.protocol !== 'file:';
 let accountProfile = null;
 let page = 'overview';
 const savedMonth = readStorage(key + '.month');
-let month = typeof savedMonth === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(savedMonth) &&
-  savedMonth >= period.min && savedMonth <= period.max ? savedMonth : defaultMonth;
+let month = isMonth(savedMonth) ? savedMonth : defaultMonth;
 let filters = {category: '', type: '', search: ''};
 let editing = null;
 let draftBeforeDelete = null;
@@ -57,6 +61,11 @@ let data = serverMode ? null : readData();
 
 function readStorage(key) {
   try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+}
+
+function isMonth(value) {
+  return typeof value === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(value) &&
+    value >= minMonth && value <= maxMonth;
 }
 
 function readData() {
@@ -150,9 +159,11 @@ function metric(title, value, highlighted = false) {
   return '<div class="card' + (highlighted ? ' inverse' : '') + '"><span class="metric-label">' +
     esc(title) + '</span><strong class="value">' + fmt(value) + '</strong></div>';
 }
-function row(name, detail, value, attrs = '') {
+function row(name, detail, value, attrs = '', valueDetail = '') {
+  const amount = valueDetail ? '<span class="row-value"><strong>' + esc(value) + '</strong><small>' +
+    esc(valueDetail) + '</small></span>' : '<strong class="row-value">' + esc(value) + '</strong>';
   const body = '<span><strong>' + esc(name) + '</strong>' + (detail ? '<small>' + esc(detail) + '</small>' : '') +
-    '</span><strong class="row-value">' + esc(value) + '</strong>' +
+    '</span>' + amount +
     (attrs ? '<svg class="icon row-chevron" aria-hidden="true"><use href="#icon-right"/></svg>' : '');
   return attrs ? '<button type="button" class="row row-action" ' + attrs + '>' + body + '</button>' : '<div class="row">' + body + '</div>';
 }
@@ -169,10 +180,20 @@ function options(values, selected) {
     return '<option value="' + esc(value) + '"' + (value === selected ? ' selected' : '') + '>' + esc(label) + '</option>';
   }).join('');
 }
-function journal(items) {
-  return items.length ? items.map(item => row(item.name, item.category + ' · ' + showDate(item.date),
-    (item.type === 'expense' ? '−' : '+') + fmt(item.amount), 'data-action="operation" data-id="' + esc(item.id) + '"')).join('')
-    : empty('За этот месяц операций нет');
+function journal(items, groupByDay = false) {
+  if (!items.length) return empty('За этот месяц операций нет');
+  return items.map((item, index) => {
+    const income = item.type === 'income';
+    const dateHeading = groupByDay && items[index - 1]?.date !== item.date
+      ? '<h3 class="day-heading">' + esc(showDate(item.date)) + '</h3>' : '';
+    const detail = groupByDay ? item.category : item.category + ' · ' + showDate(item.date);
+    return dateHeading + '<button type="button" class="row row-action transaction' + (income ? ' transaction-income' : '') +
+      '" data-action="operation" data-id="' + esc(item.id) + '">' +
+      '<span class="transaction-icon">' + uiIcon(income ? 'in' : 'out') + '</span>' +
+      '<span><strong>' + esc(item.name) + '</strong><small>' + esc(detail) + '</small></span>' +
+      '<strong class="row-value">' + (income ? '+' : '−') + fmt(item.amount) + '</strong>' +
+      '<span class="row-chevron">' + uiIcon('right') + '</span></button>';
+  }).join('');
 }
 
 function operationCategories(type) {
@@ -182,7 +203,8 @@ function operationCategories(type) {
 }
 
 function matchesSearch(item, search) {
-  return item.name.toLocaleLowerCase('ru').includes(search.trim().toLocaleLowerCase('ru'));
+  const phrase = search.trim().toLocaleLowerCase('ru');
+  return item.name.toLocaleLowerCase('ru').includes(phrase) || item.category.toLocaleLowerCase('ru').includes(phrase);
 }
 
 function operationResults() {
@@ -191,7 +213,7 @@ function operationResults() {
     (!filters.type || filters.type === item.type) &&
     matchesSearch(item, filters.search));
   const emptyFilters = !items.length && Object.values(filters).some(Boolean);
-  const html = emptyFilters ? empty('Операции не найдены') : journal(items);
+  const html = emptyFilters ? empty('Операции не найдены') : journal(items, true);
   return {count: 'Найдено: ' + items.length, html};
 }
 
@@ -200,7 +222,7 @@ function operationsView() {
     (Object.values(filters).some(Boolean) ? '' : ' disabled'), 'text-button');
   const results = operationResults();
   return section('Журнал', '<div class="filters">' +
-    '<label>Поиск<input type="search" id="operation-search" placeholder="По описанию" maxlength="70" value="' + esc(filters.search) + '"></label>' +
+    '<label>Поиск<input type="search" id="operation-search" placeholder="Описание или категория" maxlength="70" value="' + esc(filters.search) + '"></label>' +
     '<label>Тип<select id="type-filter">' +
     options([['', 'Все типы'], ['expense', 'Расходы'], ['income', 'Доходы']], filters.type) +
     '</select></label><label>Категория<select id="category-filter">' +
@@ -230,8 +252,8 @@ function limitsTable(values, full) {
     const note = !planned ? 'Лимит не установлен' : spent > planned
       ? 'Превышение на ' + fmt(spent - planned)
       : spent === planned ? 'Лимит исчерпан' : 'Осталось ' + fmt(planned - spent);
-    return '<div class="budget-row">' + row(name, note, fmt(spent) + (planned ? ' / ' + fmt(planned) : ''),
-      'data-action="limit" data-id="' + esc(name) + '"') +
+    return '<div class="budget-row' + (planned && spent > planned ? ' over-limit' : '') + '">' + row(name, note, fmt(spent),
+      'data-action="limit" data-id="' + esc(name) + '"', planned ? 'из ' + fmt(planned) : '') +
       (planned ? indicator(name, spent, planned) : '') +
       (full && spent ? link('Операции категории', 'operations', name) : '') + '</div>';
   }).join('');
@@ -241,11 +263,13 @@ function budgetView(current) {
   const limits = Object.entries(data.limits[month] || {}).filter(([, amount]) => amount > 0);
   const planned = limits.reduce((total, [, amount]) => total + amount, 0);
   const spent = limits.reduce((total, [category]) => total + (current.byCategory[category] || 0), 0);
-  const exceeded = limits.filter(([category, amount]) => current.byCategory[category] > amount).length;
+  const differences = limits.map(([category, amount]) => amount - (current.byCategory[category] || 0));
+  const remaining = differences.reduce((total, difference) => total + Math.max(0, difference), 0);
+  const overspent = differences.reduce((total, difference) => total + Math.max(0, -difference), 0);
   const summary = planned ? '<div class="metrics">' +
     metric('Сумма лимитов', planned) + metric('Расходы по лимитам', spent) +
-    metric(spent > planned ? 'Сверх лимитов' : 'Остаток по лимитам', Math.abs(planned - spent), true) + '</div>' : '';
-  const notice = exceeded ? '<p class="budget-notice">Категорий с превышением лимита: ' + exceeded + '</p>' : '';
+    metric('Осталось по лимитам', remaining, true) + '</div>' : '';
+  const notice = overspent ? '<p class="budget-notice">Превышение по категориям: ' + fmt(overspent) + '</p>' : '';
   return summary + section('Лимиты по категориям', notice + limitsTable(current.byCategory, true));
 }
 
@@ -269,13 +293,16 @@ function analytics(current) {
         'data-page="operations" data-category="' + esc(name) + '"') + indicator(name, amount, current.spent);
     }).join('');
   const maximum = Math.max(current.spent, previous.spent);
+  const comparison = !isMonth(previousMonth) ? empty('Предыдущий месяц недоступен') :
+    maximum === 0 ? empty('За оба месяца расходов нет') :
+    row(showMonth(month), '', fmt(current.spent)) +
+    indicator('Расходы: ' + showMonth(month), current.spent, maximum) +
+    row(showMonth(previousMonth), '', fmt(previous.spent)) +
+    indicator('Расходы: ' + showMonth(previousMonth), previous.spent, maximum) +
+    row('Разница', '', (difference > 0 ? '+' : '') + fmt(difference));
   return '<div class="columns">' +
     section('По категориям', breakdown || empty('Расходов пока нет')) +
-    section('Сравнение месяцев', row(showMonth(month), '', fmt(current.spent)) +
-      indicator('Расходы: ' + showMonth(month), current.spent, maximum) +
-      row(showMonth(previousMonth), '', fmt(previous.spent)) +
-      indicator('Расходы: ' + showMonth(previousMonth), previous.spent, maximum) +
-      row('Разница', '', (difference > 0 ? '+' : '') + fmt(difference))) + '</div>';
+    section('Сравнение месяцев', comparison) + '</div>';
 }
 
 function setting(icon, title, detail, mode) {
@@ -307,9 +334,9 @@ function render() {
   const [title, primary] = screens[page];
   document.querySelector('#page-title').textContent = title;
   document.querySelector('#period-label').hidden = !['overview', 'operations', 'budget', 'analytics'].includes(page);
-  period.value = month;
-  previousMonthButton.disabled = month === period.min;
-  nextMonthButton.disabled = month === period.max;
+  period.querySelector('span').textContent = showMonth(month);
+  previousMonthButton.disabled = month === minMonth;
+  nextMonthButton.disabled = month === maxMonth;
   add.hidden = !primary;
   add.querySelector('span').textContent = primary;
   add.querySelector('use').setAttribute('href', page === 'budget' ? '#icon-edit' :
@@ -336,6 +363,7 @@ function render() {
 function route() {
   const [name, query] = location.hash.slice(1).split('?');
   const params = new URLSearchParams(query);
+  if (isMonth(params.get('month'))) month = params.get('month');
   page = Object.hasOwn(screens, name) ? name : 'overview';
   const type = ['income', 'expense'].includes(params.get('type')) ? params.get('type') : '';
   const category = params.get('category') || '';
@@ -343,7 +371,8 @@ function route() {
     search: (params.get('search') || '').slice(0, 70)};
 }
 function navigate(destination, category = '', type = '') {
-  const params = new URLSearchParams();
+  if (!new URLSearchParams(location.hash.split('?')[1]).has('month')) selectMonth(month);
+  const params = new URLSearchParams({month});
   if (category) params.set('category', category);
   if (type) params.set('type', type);
   const hash = destination + (params.size ? '?' + params : '');
@@ -352,7 +381,8 @@ function navigate(destination, category = '', type = '') {
 }
 function saveFilters() {
   const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
-  history.replaceState(null, '', '#operations' + (query.size ? '?' + query : ''));
+  query.set('month', month);
+  history.replaceState(null, '', '#operations?' + query);
 }
 function updateFilters() {
   const category = document.querySelector('#category-filter');
@@ -403,6 +433,9 @@ function readAmount(input) {
 }
 function selectMonth(value) {
   month = value;
+  const params = new URLSearchParams(location.hash.split('?')[1]);
+  params.set('month', month);
+  history.replaceState(null, '', '#' + page + '?' + params);
   if (!serverMode) {
     try { localStorage.setItem(key + '.month', JSON.stringify(value)); } catch {}
   }
@@ -416,7 +449,7 @@ function offsetMonth(value, difference) {
 
 function stepMonth(difference) {
   const next = offsetMonth(month, difference);
-  if (next.length !== 7 || next < period.min || next > period.max) return;
+  if (!isMonth(next)) return;
   selectMonth(next);
   render();
 }
@@ -444,14 +477,22 @@ function openEditor(mode, id = '', source = null) {
   saveButton.textContent = 'Сохранить';
   saveButton.disabled = false;
   saveButton.classList.toggle('destructive', mode.startsWith('delete-'));
-  if (mode === 'operation') {
+  if (mode === 'period') {
+    title = 'Выбрать месяц';
+    const [year, selected] = month.split('-');
+    markup = '<div class="field-pair">' + select('Месяц', 'month', monthOptions, selected) +
+      field('Год', 'year', year, 'required type="number" inputmode="numeric" min="1900" max="9999" step="1"') +
+      '</div><button type="button" class="text-button period-now" data-action="current-month">Текущий месяц</button>';
+    saveButton.textContent = 'Применить';
+  } else if (mode === 'operation') {
     title = operation ? 'Редактировать операцию' : 'Новая операция';
     const category = operation?.category || (page === 'operations' ? filters.category : '');
     const kind = operation?.type || (page === 'operations' && filters.type) ||
       (incomeCategories.includes(category) ? 'income' : 'expense');
-    markup = select('Тип', 'type', types, kind) + select('Категория', 'category', operationCategories(kind), category) +
-      field('Сумма, ₽', 'amount', inputMoney(operation?.amount), amountAttrs) +
-      field('Дата', 'date', operation?.date || dateInMonth(), 'required type="date" min="1900-01-01" max="9999-12-31"') +
+    markup = '<div class="field-pair">' + select('Тип', 'type', types, kind) +
+      select('Категория', 'category', operationCategories(kind), category) + '</div>' +
+      '<div class="field-pair">' + field('Сумма, ₽', 'amount', inputMoney(operation?.amount), amountAttrs) +
+      field('Дата', 'date', operation?.date || dateInMonth(), 'required type="date" min="1900-01-01" max="9999-12-31"') + '</div>' +
       field('Описание', 'description', operation?.name, 'required maxlength="70"');
   } else if (mode === 'limit') {
     title = 'Месячный лимит';
@@ -514,6 +555,15 @@ form.addEventListener('submit', async event => {
   if (!editing || saveButton.disabled) return;
   const {mode, id} = editing;
   const values = Object.fromEntries(new FormData(form));
+  if (mode === 'period') {
+    const selected = String(Number(values.year)) + '-' + values.month;
+    if (isMonth(selected)) {
+      selectMonth(selected);
+      render();
+      dialog.close();
+    }
+    return;
+  }
   if (mode === 'logout') {
     await logoutAccount();
     return;
@@ -595,11 +645,6 @@ dialog.addEventListener('close', () => {
   editing = null;
   draftBeforeDelete = null;
 });
-dialog.addEventListener('click', event => {
-  if (event.target !== dialog || saving) return;
-  const box = dialog.getBoundingClientRect();
-  if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
-});
 dialog.addEventListener('cancel', event => {
   if (saving) event.preventDefault();
 });
@@ -612,6 +657,11 @@ document.addEventListener('click', event => {
   if (saving && dialog.contains(item)) return;
   if (mode === 'toggle-password') {
     setPasswordVisibility(item, item.getAttribute('aria-pressed') !== 'true');
+  } else if (mode === 'current-month') {
+    const now = new Date();
+    form.elements.year.value = now.getFullYear();
+    form.elements.month.value = String(now.getMonth() + 1).padStart(2, '0');
+    form.requestSubmit();
   } else if (mode === 'reset-filters') {
     document.querySelector('#operation-search').value = '';
     document.querySelector('#type-filter').value = '';
@@ -640,11 +690,6 @@ document.addEventListener('click', event => {
   else openEditor(mode, item.dataset.id, item);
 });
 document.addEventListener('change', event => {
-  if (event.target === period) {
-    if (period.value && period.checkValidity()) selectMonth(period.value);
-    else announce('Выберите допустимый месяц.');
-    render();
-  }
   if (['type-filter', 'category-filter'].includes(event.target.id)) updateFilters();
 });
 document.addEventListener('input', event => {

@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Личный бюджет</title>
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
@@ -27,9 +27,13 @@
   <symbol id="icon-edit" viewBox="0 0 20 20"><path d="m4 12.5 8.75-8.75a1 1 0 0 1 1.4 0l2.1 2.1a1 1 0 0 1 0 1.4L7.5 16H4zm7-7L14.5 9"/></symbol>
   <symbol id="icon-left" viewBox="0 0 20 20"><path d="m12.5 5-5 5 5 5"/></symbol>
   <symbol id="icon-right" viewBox="0 0 20 20"><path d="m7.5 5 5 5-5 5"/></symbol>
+  <symbol id="icon-calendar" viewBox="0 0 20 20"><rect x="3" y="4.5" width="14" height="12.5" rx="2"/><path d="M6.5 3v3m7-3v3M3 8h14"/></symbol>
+  <symbol id="icon-in" viewBox="0 0 20 20"><path d="M14.5 5.5l-9 9m0-7v7h7"/></symbol>
+  <symbol id="icon-out" viewBox="0 0 20 20"><path d="M5.5 14.5l9-9m-7 0h7v7"/></symbol>
 </svg>
 <main class="auth-shell" id="auth" hidden>
   <section class="card auth-card" aria-labelledby="auth-title">
+    <p class="product-name"><span aria-hidden="true">₽</span>Личный бюджет</p>
     <h1 id="auth-title">Вход в кабинет</h1>
     <div class="auth-switch" aria-label="Вход или регистрация">
       <button type="button" id="show-login" aria-pressed="true">Вход</button>
@@ -62,6 +66,7 @@
 <aside class="sidebar" id="sidebar" aria-label="Навигация кабинета">
   <div class="sidebar-header">
     <button type="button" id="sidebar-toggle" class="nav-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Свернуть меню" title="Свернуть меню"><svg class="icon" aria-hidden="true"><use href="#icon-panel"/></svg></button>
+    <span class="sidebar-brand">Личный бюджет</span>
     <button type="button" id="nav-close" class="nav-close" aria-label="Закрыть меню"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
   </div>
   <nav aria-label="Разделы кабинета">
@@ -80,17 +85,17 @@
 <header class="top">
   <div class="top-inner">
     <button type="button" id="nav-toggle" class="nav-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Открыть меню" title="Открыть меню"><svg class="icon" aria-hidden="true"><use href="#icon-panel"/></svg></button>
+    <span>Личный бюджет</span>
   </div>
 </header>
 <div class="workspace">
   <div class="page-head">
     <h1 id="page-title" tabindex="-1">Обзор</h1>
     <div class="page-actions">
-      <div id="period-label" class="period-control">
-        <label for="period">Период</label>
+      <div id="period-label" class="period-control" role="group" aria-label="Месяц">
         <div class="month-picker">
           <button type="button" id="previous-month" aria-label="Предыдущий месяц"><svg class="icon" aria-hidden="true"><use href="#icon-left"/></svg></button>
-          <input id="period" type="month" min="1900-01" max="9999-12">
+          <button type="button" id="period" data-action="period" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#icon-calendar"/></svg><span></span></button>
           <button type="button" id="next-month" aria-label="Следующий месяц"><svg class="icon" aria-hidden="true"><use href="#icon-right"/></svg></button>
         </div>
       </div>
